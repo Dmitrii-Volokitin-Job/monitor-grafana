@@ -1,5 +1,15 @@
 # CLAUDE.md
 
+> 🧠 **Brain:** Global rules → `~/.claude/CLAUDE.md` (canonical: `ai-brain-repository/global/CLAUDE.md`) + `~/.claude/docs/`.
+> Wiki: [[monitor-grafana]] · Skills: [[grafana-screenshot-pipeline]], [[docker-compose-ops]]. This file lists ONLY what is unique to this project.
+
+<!-- BRAIN:CONTEXT (auto-generated from the wiki note — edit the note, then run scripts/sync-context.py) -->
+## Context
+- **Group:** apps · Family: Monitoring · **Tech:** Docker, Helm-K8s, Python, Terraform
+- 📂 `~/projects/apps/monitor-grafana`
+<!-- /BRAIN:CONTEXT -->
+
+
 Guidance for Claude Code (claude.ai/code) when working with this repository.
 
 ## Project Overview
@@ -222,7 +232,7 @@ Python 3.11 (exporter + Flask + httpx + psycopg 3 + aiosmtpd), Prometheus 2.54,
   Postgres 16; rawSql queries in dashboards/*.json use Postgres syntax
   (double-quoted aliases, `make_interval()` / `INTERVAL '1 day'`,
   `string_to_array()` for multi-value vars, `EXTRACT(EPOCH FROM …)`).
-- **Three SD types use Blackbox modules**: HTTP / TCP / ICMP / SSL / GRPC /
+- **Six SD types use Blackbox modules**: HTTP / TCP / ICMP / SSL / GRPC /
   DNS go through Blackbox. The rest (LDAP / Keycloak / DB / Postgres / Redis /
   Mongo / Elasticsearch / Version) are probed by the exporter itself.
 
