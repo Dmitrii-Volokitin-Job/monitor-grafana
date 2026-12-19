@@ -210,4 +210,5 @@ Each example assumes the row also has `system_id`, `display_name`, `system_group
 | Helm chart's mirror of the seed | `deployments/k8s-helm/dev/monitor-grafana/templates/monitor-db-init.yaml` |
 | Live test patterns | `tests/live/test_prometheus_live.py` (result-pinning), `tests/live/test_targets_live.py` (per-target connectivity) |
 | Schema-level regression tests | `tests/db/test_schema.py` (incl. the "no placeholder hosts in seed" guard) |
+| Tables, per-type columns, init-db order, demo seed | `docs/DB.md` |
 | Architectural background | `CLAUDE.md`, `docs/runbook.md` |
