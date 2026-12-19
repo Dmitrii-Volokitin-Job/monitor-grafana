@@ -12,14 +12,14 @@
 
 Guidance for Claude Code when working with this repository.
 
-**Branch: this repo works on `develop` (not `main`) — owner opt-out from the merge-into-main rule.**
+This repo works on `develop` (not `main`) — owner opt-out from the merge-into-main rule.
 
 ## Project Overview
 
 Open-source monitoring stack: Grafana + Prometheus + a custom Python exporter with a **database-driven admin UI**,
 so users add monitored services and labs through a web form instead of editing YAML. The catalog (systems, labs,
 Grafana datasources) lives in **Postgres 16**; the exporter serves it to Prometheus via HTTP Service Discovery on
-port 9119, so a new service reaches Prometheus within ~30 s — no `/-/reload`, no file edits, no restarts.
+port 9119, so a new service reaches Prometheus within ~30 s — no Prometheus reload, no file edits, no restarts.
 
 Probe types: HTTP, TCP, ICMP, SSL, LDAP, Keycloak, DATABASE (MySQL/MariaDB handshake), Postgres, Redis, MongoDB,
 Elasticsearch, gRPC, DNS, Version detection (Spring Actuator / OpenAPI / Kubernetes / Camunda / Gateway / JSON / Monitor).
@@ -71,12 +71,12 @@ pytest tests/live --live                          # needs docker compose up (bun
 
 ## Pitfalls / gotchas
 
-- **Admin UI / SD endpoints (:9119) are a hard Prometheus dependency.** If the exporter pod is down, Prometheus loses its blackbox/SSL/node target set after one HTTP-SD refresh (~30 s). The Helm chart has a readiness probe on `/sd/healthz`; Prometheus uses the last good response between scrapes.
-- **Admin UI requires Grafana basic auth enabled** (anonymous mode off). docker-compose sets `GF_SECURITY_ADMIN_PASSWORD`; on K8s the Secret must include the same key. Without a logged-in Grafana user, the admin UI 302s to `${GRAFANA_PUBLIC_URL}/login`.
+- **Admin UI / SD endpoints (:9119) are a hard Prometheus dependency.** If the exporter pod is down, Prometheus loses its blackbox/SSL/node target set after one HTTP-SD refresh (~30 s). The Helm chart has a readiness probe on the SD healthz endpoint; Prometheus uses the last good response between scrapes.
+- **Admin UI requires Grafana basic auth enabled** (anonymous mode off). docker-compose sets `GF_SECURITY_ADMIN_PASSWORD`; on K8s the Secret must include the same key. Without a logged-in Grafana user, the admin UI 302s to the Grafana login page.
 - **Datasource passwords use Grafana env-var refs** inside the chart (`password: ${GF_DS_POSTGRES_PASSWORD}`), NOT Helm `{{ .Values… }}` substitution, so the rendered ConfigMap has no plaintext passwords.
 - **Seed SQL is mirrored by hand into the Helm chart** — see `docs/AGENTS.md` "Pitfalls that catch agents".
-- **`tests/live/*` only runs with `--live`.** "0 tests collected" from `pytest tests/live` without the flag is expected.
-- **Grafana re-reads provisioned dashboards ~10 s after a file edit.** Before rendering a screenshot, confirm `/api/dashboards/uid/<uid>` already has the new query (workflow: the global `grafana-screenshot-pipeline` skill).
+- **`tests/live/*` only runs with `--live`.** "0 tests collected" without the flag is expected.
+- **Grafana re-reads provisioned dashboards ~10 s after a file edit.** Before rendering a screenshot, confirm the Grafana dashboard API already returns the new query (workflow: the global `grafana-screenshot-pipeline` skill).
 - **Dashboard SQL is Postgres dialect** (details in `docs/DB.md`).
 - **Six SD types use Blackbox modules**: HTTP / TCP / ICMP / SSL / GRPC / DNS. The rest (LDAP / Keycloak / DB / Postgres / Redis / Mongo / Elasticsearch / Version) are probed by the exporter itself.
 
@@ -91,5 +91,5 @@ pytest tests/live --live                          # needs docker compose up (bun
 | Cloud Run           | Run only admin UI + HTTP-SD (BYO Grafana/Prom) | `deployments/gcp/cloud-run/` |
 
 When you change the exporter code or templates, mirror them into the chart: copy to
-`deployments/k8s-helm/dev/monitor-grafana/` (Python files at chart root, Jinja templates under `web_templates/`).
-Helm's `templates/` directory is reserved for K8s manifests.
+`deployments/k8s-helm/dev/monitor-grafana/` (Python files at chart root, Jinja templates under
+`deployments/k8s-helm/dev/monitor-grafana/web_templates/`). The chart's `deployments/k8s-helm/dev/monitor-grafana/templates/` directory is reserved for K8s manifests.
