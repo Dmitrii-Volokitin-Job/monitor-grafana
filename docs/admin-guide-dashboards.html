@@ -1616,7 +1616,7 @@ flowchart TD
         <tr>
           <td>Health % is 0% but systems work</td>
           <td>Blackbox Exporter down or targets misconfigured</td>
-          <td>Check <code>http://localhost:9115</code>. Verify target files in <code>config/targets/</code>.</td>
+          <td>Check <code>http://localhost:9115</code>. Check the rows in the admin UI (<code>http://localhost:9119/admin/</code>).</td>
         </tr>
         <tr>
           <td>LDAP/Keycloak systems missing from table</td>
@@ -1678,22 +1678,15 @@ curl -s "http://localhost:9115/probe?target=https://system.example.com&module=ht
 flowchart TD
     A["Determine system type"] --> B{"What protocol?"}
 
-    B -- "HTTP/HTTPS" --> C["Add to config/targets/http_targets.yml"]
-    B -- "TCP port" --> D["Add to config/targets/tcp_targets.yml"]
-    B -- "LDAP" --> E["Add to monitor_exporter/config.yml<br/>(ldap_targets section)"]
-    B -- "Keycloak" --> F["Add to monitor_exporter/config.yml<br/>(keycloak_targets section)"]
-
-    C --> G["Choose probe module:<br/>http_2xx_or_401 (most common)<br/>http_2xx (strict 200 only)<br/>http_302 (redirect check)"]
-    G --> H["Assign labels:<br/>system_id, display_name,<br/>system_group, system_type"]
-
-    D & E & F --> H
+    B --> C["Admin UI http://localhost:9119/admin/<br/>+ New system<br/>(or SQL INSERT / POST /admin/systems)"]
+    C --> H["Pick system_type (HTTP, TCP, SSL, LDAP,<br/>KEYCLOAK, ...) and fill its required fields:<br/>system_id, display_name, system_group, url, ..."]
 
     H --> I{"Need SSL<br/>monitoring?"}
-    I -- Yes --> J["Add to config/targets/ssl_targets.yml"]
-    I -- No --> K["Reload Prometheus"]
+    I -- Yes --> J["Add a second row with<br/>system_type=SSL and cert_alias"]
+    I -- No --> K["Row saved in the monitored_system table"]
     J --> K
 
-    K --> L["Verify at http://localhost:9090/targets"]
+    K --> L["Exporter serves it via HTTP-SD (/sd/...);<br/>verify at http://localhost:9090/targets"]
     L --> M["System appears in dashboards<br/>on next scrape cycle (5 min)"]
 
     style M fill:#dcfce7,stroke:#059669,stroke-width:2px
@@ -1701,19 +1694,10 @@ flowchart TD
       <div class="caption">Figure 12 &mdash; Adding a new monitored system workflow</div>
     </div>
 
-    <h4>Target file entry format</h4>
-<pre><code><span class="cmt"># config/targets/http_targets.yml</span>
-- targets:
-    - https://new-system.example.com/health
-  labels:
-    system_id: <span class="str">vdcr-dev-newsystem</span>
-    display_name: <span class="str">"Demo Lab A - New System"</span>
-    system_group: <span class="str">demo-lab-a</span>
-    system_type: <span class="str">HTTP</span>
-    __param_module: <span class="str">http_2xx_or_401</span></code></pre>
+    <p>Targets live in the Postgres <code>monitored_system</code> table, not in YAML files. Add a row in the admin UI; the exporter rereads the table every cycle, so no reload is needed. Required fields per <code>system_type</code>, the SQL and HTTP variants, and the verification steps are in <code>docs/AGENTS.md</code>; the schema is in <code>docs/DB.md</code>.</p>
 
     <h3>11.2 Reloading Configuration</h3>
-<pre><code><span class="cmt"># Reload Prometheus (picks up target file changes)</span>
+<pre><code><span class="cmt"># Reload Prometheus (picks up prometheus.yml changes; targets need no reload)</span>
 curl -X POST http://localhost:9090/-/reload
 
 <span class="cmt"># Restart Monitor Exporter (picks up config.yml changes)</span>
@@ -1824,12 +1808,12 @@ policies:
         <tr><td><code>dashboards/uptime-statistics.json</code></td><td>Uptime &amp; performance dashboard</td></tr>
         <tr><td><code>config/prometheus.yml</code></td><td>Prometheus scrape configuration (Windows)</td></tr>
         <tr><td><code>config/blackbox.yml</code></td><td>Blackbox probe module definitions</td></tr>
-        <tr><td><code>config/targets/*.yml</code></td><td>Scrape target definitions (http, tcp, icmp, ssl)</td></tr>
+        <tr><td><code>monitored_system</code> table (Postgres)</td><td>Monitored targets, edited in the admin UI on port 9119 (see <code>docs/DB.md</code>)</td></tr>
         <tr><td><code>config/alert_rules/*.yml</code></td><td>Prometheus recording rules</td></tr>
         <tr><td><code>config/provisioning/alerting/alerting.yml</code></td><td>Grafana alert routing &amp; contact points</td></tr>
         <tr><td><code>config/provisioning/datasources/datasources.yml</code></td><td>Grafana datasource definitions</td></tr>
         <tr><td><code>monitor_exporter/exporter.py</code></td><td>Custom Python exporter source code</td></tr>
-        <tr><td><code>monitor_exporter/config.yml</code></td><td>Monitor Exporter targets &amp; settings</td></tr>
+        <tr><td><code>monitor_exporter/config.yml</code></td><td>Monitor Exporter runtime settings (its <code>*_targets</code> sections are not read at runtime)</td></tr>
       </tbody>
     </table>
 
